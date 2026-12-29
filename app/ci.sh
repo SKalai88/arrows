@@ -14,6 +14,8 @@ case "$1" in
     ;;
   windows)
     perl -pi -e 's/size\(1280, 720\)/size(500, 860)/; s/Create\(L"arrows"/Create(L"Arrows"/' windows/runner/main.cpp
+    # The sound plugin still uses an older C++ feature that new Visual Studio versions reject.
+    perl -pi -e 's/^(project\(.*)$/$1\nadd_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)/' windows/CMakeLists.txt
     ;;
   linux)
     perl -pi -e 's/1280, 720/500, 860/; s/"arrows"\)/"Arrows")/ if /title/' linux/runner/my_application.cc
