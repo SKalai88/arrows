@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arrows</title>
+<meta name="claude:search" content="Arrows is a tap puzzle game. Arrows fill a road sign, and the player taps them one by one so each drives off the board without hitting another. It has endless levels, three lives, hints, stars and a small red bird on the sign, over desert, coast, forest, roadworks and night scenery. Also known as an arrow escape, arrow out or unblock puzzle.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fd3e8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-road="desert">
+
+<svg id="land" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--sky)"/><stop offset="1" stop-color="var(--sky2)"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky)"/>
+  <circle cx="780" cy="190" r="74" fill="var(--sun)"/>
+  <g class="stars" fill="#fff"><circle cx="420" cy="90" r="3"/><circle cx="520" cy="210" r="2"/><circle cx="640" cy="70" r="2.5"/><circle cx="300" cy="180" r="2.5"/><circle cx="900" cy="80" r="3"/><circle cx="1010" cy="240" r="2"/><circle cx="160" cy="70" r="2"/><circle cx="450" cy="320" r="2"/><circle cx="700" cy="330" r="2.5"/></g>
+  <path fill="var(--far)" d="M0 560Q110 420 230 470T430 440Q520 340 620 430T830 420Q960 330 1060 440T1200 430V900H0Z"/>
+  <path fill="var(--mid)" d="M0 640Q180 540 380 600T760 580Q980 520 1200 610V900H0Z"/>
+  <path fill="var(--near)" d="M0 720Q300 640 600 690T1200 680V900H0Z"/>
+  <path fill="var(--road)" d="M585 686h36L900 900H330Z"/>
+  <path fill="var(--line)" d="M600 700h6l3 26h-11zM597 744h13l5 40h-22zM591 806h26l8 94h-42z"/>
+  <g class="cacti" fill="var(--plant)">
+    <path d="M196 760V590a20 20 0 0 1 40 0v60h16v-34a13 13 0 0 1 26 0v44q0 18-18 18h-24v82zM196 712h-24q-18 0-18-18v-40a12 12 0 0 1 24 0v30h18z"/>
+    <path d="M972 740V600a17 17 0 0 1 34 0v140zM1006 690h18q16 0 16-16v-38a11 11 0 0 0-22 0v28h-12zM972 670h-14q-14 0-14-14v-28a10 10 0 0 1 20 0v20h8z"/>
+  </g>
+  <g class="pines" fill="var(--plant)">
+    <path d="M150 770l70-190 70 190zM170 690l50-150 50 150zM300 760l46-130 46 130zM40 780l60-170 60 170zM880 750l56-160 56 160zM980 770l74-210 74 210zM1000 680l54-160 54 160zM820 740l34-100 34 100z"/>
+  </g>
+</svg>
+
+<canvas id="board" role="img" aria-label="Puzzle board. Use the arrow keys to move and Enter to send an arrow."></canvas>
+
+<svg id="bird" viewBox="0 0 64 56" aria-hidden="true">
+  <path d="M27 44v10M36 44v10" stroke="#2a2430" stroke-width="3" stroke-linecap="round"/>
+  <path d="M4 22l16 6-4 10z" fill="#b92f22"/>
+  <path d="M14 30C14 14 26 6 38 6c10 0 17 7 17 17 0 14-9 23-22 23-11 0-19-6-19-16z" fill="#e5432f"/>
+  <path d="M26 45c12 3 26-4 28-18-6 4-18 5-28 18z" fill="#ffe2c4"/>
+  <path class="wing" d="M18 27c10-4 20 0 20 9-8 5-18 3-20-9z" fill="#b92f22"/>
+  <path d="M53 16l10 5-10 5z" fill="#ffb01f"/>
+  <circle cx="44" cy="17" r="4.6" fill="#fff"/><circle cx="45.4" cy="17" r="2.4" fill="#1d1a22"/>
+</svg>
+
+<header>
+  <button id="btnLevels" aria-label="All levels"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+  <div class="title"><h1 id="name">Level 1</h1><div id="hearts" role="img" aria-label="3 lives left"></div></div>
+  <button id="btnSound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+</header>
+
+<p id="tip" hidden></p>
+
+<footer>
+  <button id="btnRestart"><svg viewBox="0 0 24 24"><path class="s" d="M5 12a7 7 0 1 0 2.4-5.3"/><path d="M9.8 3.2L4.6 4.4l3.6 5z"/></svg><span>Restart</span></button>
+  <output id="left" aria-live="polite"></output>
+  <button id="btnHint"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zM8.5 18.5h7V20a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/></svg><span>Hint <b id="hints">3</b></span></button>
+</footer>
+
+<dialog id="result" aria-labelledby="resTitle">
+  <div id="stars" role="img"></div>
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <button id="resGo" class="big"></button>
+  <button id="resAgain" class="plain">Play this level again</button>
+</dialog>
+
+<dialog id="picker" aria-labelledby="pickTitle">
+  <div class="row"><h2 id="pickTitle">Levels</h2><button id="pickClose" class="plain">Close</button></div>
+  <div id="grid"></div>
+</dialog>
+
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
