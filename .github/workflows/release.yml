@@ -45,23 +45,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: android, path: app/dist/*, if-no-files-found: error }
 
-  macos:
-    needs: test
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with: { channel: stable, flutter-version: "${{ env.FLUTTER }}", cache: true }
-      - run: |
-          bash ci.sh macos
-          flutter build macos --release
-          mkdir -p dist pack
-          cp -R build/macos/Build/Products/Release/arrows.app pack/Arrows.app
-          ln -s /Applications pack/Applications
-          hdiutil create -volname Arrows -srcfolder pack -ov -format UDZO dist/Arrows-Mac.dmg
-      - uses: actions/upload-artifact@v4
-        with: { name: macos, path: app/dist/*, if-no-files-found: error }
-
   windows:
     needs: test
     runs-on: windows-latest
@@ -98,7 +81,7 @@ jobs:
         with: { name: linux, path: app/dist/*, if-no-files-found: error }
 
   release:
-    needs: [android, macos, windows, linux]
+    needs: [android, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -111,5 +94,29 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           ls -lh files
-          gh release create "$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Arrows $VERSION" \
-            --notes "Pick the file for your system. How to install each one is in the README."
+          gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" ||
+            gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Arrows $VERSION" \
+              --notes "Pick the file for your system. How to install each one is in the README."
+          gh release upload "$VERSION" files/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Mac machines can have a long queue, so this one adds its file after the others are out.
+  macos:
+    needs: release
+    runs-on: macos-15-intel
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - run: |
+          bash ci.sh macos
+          flutter build macos --release
+          mkdir -p dist pack
+          cp -R build/macos/Build/Products/Release/arrows.app pack/Arrows.app
+          ln -s /Applications pack/Applications
+          hdiutil create -volname Arrows -srcfolder pack -ov -format UDZO dist/Arrows-Mac.dmg
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: gh release upload "$VERSION" dist/Arrows-Mac.dmg --clobber --repo "$GITHUB_REPOSITORY"
